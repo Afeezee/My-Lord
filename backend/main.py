@@ -25,10 +25,29 @@ from retriever import get_retriever
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Create tables and warm up the retriever (loads embedding model + BM25).
+    # Create tables.
     init_db()
+
+    # Seed the legal-aid directory if it's empty (e.g. a fresh deployment).
     try:
-        get_retriever()
+        from seed_lawyers import seed_if_empty
+
+        n = seed_if_empty()
+        if n:
+            print(f"[startup] seeded {n} legal-aid bodies")
+    except Exception as exc:  # pragma: no cover - startup diagnostics
+        print(f"[startup] could not seed directory: {exc}")
+
+    # Warm up the retriever; ingest the corpus automatically if the store is empty.
+    try:
+        retriever = get_retriever()
+        if retriever.document_count == 0:
+            print("[startup] vector store empty — ingesting legal corpus...")
+            from ingest import ingest_corpus
+
+            ingest_corpus()
+            retriever.reload()
+            print(f"[startup] corpus ready: {retriever.document_count} chunks")
     except Exception as exc:  # pragma: no cover - startup diagnostics
         print(f"[startup] retriever not ready: {exc}")
     yield

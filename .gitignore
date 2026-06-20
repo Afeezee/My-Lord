@@ -30,3 +30,6 @@ Thumbs.db
 
 # ── Models cache (sentence-transformers) ──
 .cache/
+
+# TypeScript incremental build cache
+*.tsbuildinfo

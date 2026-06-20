@@ -12,11 +12,17 @@ from dotenv import load_dotenv
 from rank_bm25 import BM25Okapi
 from sentence_transformers import SentenceTransformer
 
-_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-load_dotenv(os.path.join(_ROOT, ".env"))
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))  # the backend/ directory
+# Load .env from backend/ or the repo root (whichever exists). On hosted
+# platforms the values come from real environment variables instead.
+load_dotenv(os.path.join(BASE_DIR, ".env"))
+load_dotenv(os.path.join(BASE_DIR, "..", ".env"))
 
-CHROMA_PERSIST_DIR = os.path.join(
-    _ROOT, os.getenv("CHROMA_PERSIST_DIR", "./chroma_db").lstrip("./")
+_chroma_raw = os.getenv("CHROMA_PERSIST_DIR", "chroma_db")
+CHROMA_PERSIST_DIR = (
+    _chroma_raw
+    if os.path.isabs(_chroma_raw)
+    else os.path.join(BASE_DIR, _chroma_raw.lstrip("./").lstrip(".\\"))
 )
 COLLECTION_NAME = "nigerian_legal_corpus"
 EMBED_MODEL_NAME = "all-MiniLM-L6-v2"
@@ -45,6 +51,15 @@ class HybridRetriever:
     @property
     def document_count(self) -> int:
         return len(self.corpus_texts)
+
+    def reload(self):
+        """Re-open the collection (fresh client) and rebuild the BM25 index.
+        Call this after ingesting so the in-memory corpus reflects new data."""
+        self.client = chromadb.PersistentClient(path=CHROMA_PERSIST_DIR)
+        self.collection = self.client.get_or_create_collection(
+            name=COLLECTION_NAME, metadata={"hnsw:space": "cosine"}
+        )
+        self._load_bm25()
 
     def retrieve(self, query: str, top_k: int = 5) -> list[dict]:
         """Return the top_k chunks as dicts: {text, meta, vec_sim, bm25, score}."""

@@ -93,13 +93,16 @@ sourced from each body's official website (June 2026) — verify before relying 
 them. Real individual lawyers are added through the in-app **/register** flow and
 stay hidden until verified.
 
-### 5. Ingest the legal corpus
+### 5. (Optional) Ingest the legal corpus
+
+The backend **ingests the corpus automatically on first startup** if the vector
+store is empty, so you can usually skip this. To run it manually:
 
 ```bash
-cd ..
-python scripts/ingest.py
+# still in backend/
+python ingest.py
 # Takes ~1-3 minutes on first run (downloads the embedding model).
-# Creates a chroma_db/ folder in the project root.
+# Creates a backend/chroma_db/ folder.
 ```
 
 ### 6. Start the backend
@@ -109,6 +112,7 @@ cd backend
 uvicorn main:app --reload --port 8000
 ```
 
+On first start it will seed the directory and ingest the corpus automatically.
 Visit **http://localhost:8000/api/health** — you should see document and lawyer counts.
 
 ### 7. Install frontend dependencies
@@ -148,33 +152,61 @@ Open **http://localhost:3000**.
 
 ```
 my-lord/
-├── backend/
-│   ├── main.py            # FastAPI app & endpoints
-│   ├── models.py          # SQLAlchemy models
-│   ├── database.py        # DB connection & session
-│   ├── retriever.py       # ChromaDB + BM25 hybrid retrieval
-│   ├── groq_client.py     # Groq API wrappers (classify + advisory)
-│   ├── seed_lawyers.py    # Sample lawyer data
+├── backend/                # ← Railway service root = "backend"
+│   ├── main.py             # FastAPI app & endpoints (auto-seeds + auto-ingests on startup)
+│   ├── models.py           # SQLAlchemy models
+│   ├── database.py         # DB connection & session
+│   ├── retriever.py        # ChromaDB + BM25 hybrid retrieval
+│   ├── groq_client.py      # Groq API wrappers (classify + advisory)
+│   ├── auth.py             # Password hashing + token signing
+│   ├── seed_lawyers.py     # Official legal-aid directory seed
+│   ├── ingest.py           # Corpus ingestion (chunk → embed → store)
+│   ├── data/               # Nigerian legal corpus (.txt) — bundled with the backend
+│   ├── chroma_db/          # Vector store (gitignored, auto-built)
 │   ├── requirements.txt
-│   └── Procfile           # For Railway deployment
-├── frontend/              # Next.js 14 app (app/, components/, lib/)
-├── data/                  # Nigerian legal corpus (.txt)
-├── scripts/
-│   └── ingest.py          # Corpus ingestion (chunk → embed → store)
-├── chroma_db/             # Created by ingest.py (gitignored)
-├── .env                   # Environment variables
+│   └── Procfile            # Start command for Railway
+├── frontend/               # ← Railway/Vercel service root = "frontend" (Next.js 14)
+├── .env                    # Environment variables (gitignored)
 └── README.md
 ```
 
 ---
 
-## Deployment (optional)
+## Deployment
 
-- **Backend → Railway:** push to GitHub, create a Railway service from `backend/`,
-  set the `.env` variables in Railway, and it will run the `Procfile`. Run the
-  ingestion step as a one-off so the deployed instance has a `chroma_db/`.
-- **Frontend → Vercel:** `vercel` from `frontend/`, then set
-  `NEXT_PUBLIC_API_URL` to your Railway backend URL.
+This is a **monorepo with two apps**, so it needs **two services**, each with its
+own root directory. Railway cannot build from the repo root (there is no project
+there) — set the root directory per service.
+
+### Backend → Railway
+
+1. **New Project → Deploy from GitHub** → pick this repo.
+2. In the service **Settings → Root Directory**, set it to **`backend`**.
+3. Add environment **Variables**:
+   - `GROQ_API_KEY` — your Groq key
+   - `SECRET_KEY` — a long random string (for login tokens)
+   - *(optional)* `DATABASE_URL` — a Postgres URL if you want persistent accounts/history
+     (add a Railway Postgres plugin and reference its `DATABASE_URL`). Without this it
+     uses SQLite, which resets on each redeploy.
+4. Deploy. The `Procfile` starts it: `uvicorn main:app --host 0.0.0.0 --port $PORT`.
+   On first boot it **auto-seeds the directory and ingests the corpus** — no manual step.
+
+### Frontend → Railway or Vercel
+
+The frontend can go on either. Set the env var **`NEXT_PUBLIC_API_URL`** to your
+backend's public URL **before building** (it is baked in at build time).
+
+- **Vercel (recommended for Next.js):** import the repo, set **Root Directory** to
+  `frontend`, add `NEXT_PUBLIC_API_URL`, deploy.
+- **Railway:** add a second service from the same repo, set **Root Directory** to
+  `frontend`, add `NEXT_PUBLIC_API_URL`, deploy (`next start` binds to `$PORT`).
+
+CORS already allows `*.railway.app` and `*.vercel.app`, so the two services can talk
+to each other out of the box.
+
+> **Note:** the backend depends on PyTorch + sentence-transformers, which is a large
+> image and needs a fair amount of memory. If a free-tier build fails on size/memory,
+> upgrade the service's resources.
 
 ---
 

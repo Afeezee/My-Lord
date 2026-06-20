@@ -1,10 +1,11 @@
-# Run this script once after setting up the project:
-#   python scripts/ingest.py
-# This will create a chroma_db/ folder in the project root.
-"""Ingest the Nigerian legal corpus into ChromaDB.
+# Ingest the Nigerian legal corpus into ChromaDB.
+#
+# Usually you don't need to run this by hand: the backend ingests the corpus
+# automatically on startup if the vector store is empty. To run it manually:
+#   cd backend && python ingest.py
+"""Chunk → embed → store the legal corpus in ChromaDB.
 
-Steps:
-  1. Load every .txt file from data/
+  1. Load every .txt file from backend/data/
   2. Split each into overlapping, sentence-aware chunks (~500 tokens / 50 overlap)
   3. Embed with sentence-transformers "all-MiniLM-L6-v2" (384-dim, local, free)
   4. Store chunks + metadata in the ChromaDB collection "nigerian_legal_corpus"
@@ -12,23 +13,17 @@ Steps:
 """
 import os
 import re
-import sys
 from datetime import datetime
 
 import chromadb
 from sentence_transformers import SentenceTransformer
 
-# Make backend importable so we can record documents in the database.
-_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-sys.path.insert(0, os.path.join(_ROOT, "backend"))
+from database import SessionLocal, init_db
+from models import LegalDocument
+from retriever import CHROMA_PERSIST_DIR, COLLECTION_NAME, EMBED_MODEL_NAME
 
-from database import SessionLocal, init_db  # noqa: E402
-from models import LegalDocument  # noqa: E402
-
-DATA_DIR = os.path.join(_ROOT, "data")
-CHROMA_PERSIST_DIR = os.path.join(_ROOT, "chroma_db")
-COLLECTION_NAME = "nigerian_legal_corpus"
-EMBED_MODEL_NAME = "all-MiniLM-L6-v2"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, "data")
 
 # ~500 tokens ≈ 375 words; ~50 token overlap ≈ 37 words
 CHUNK_WORDS = 375
@@ -67,7 +62,6 @@ def chunk_text(text: str) -> list[str]:
         words = sent.split()
         if current_words + len(words) > CHUNK_WORDS and current:
             chunks.append(" ".join(current))
-            # carry over the tail for overlap
             overlap: list[str] = []
             count = 0
             for s in reversed(current):
@@ -85,7 +79,8 @@ def chunk_text(text: str) -> list[str]:
     return chunks
 
 
-def main():
+def ingest_corpus() -> int:
+    """Ingest all .txt files in backend/data into ChromaDB. Returns chunk count."""
     if not os.path.isdir(DATA_DIR):
         raise SystemExit(f"data/ folder not found at {DATA_DIR}")
 
@@ -138,7 +133,6 @@ def main():
             total_chunks += len(chunks)
             print(f"  [ok] {title}: {len(chunks)} chunks")
 
-            # Record (or update) the document row.
             existing = (
                 db.query(LegalDocument).filter(LegalDocument.title == title).first()
             )
@@ -163,8 +157,8 @@ def main():
         db.close()
 
     print(f"\nIngestion complete: {len(txt_files)} documents, {total_chunks} chunks.")
-    print(f"ChromaDB collection '{COLLECTION_NAME}' now holds {collection.count()} chunks.")
+    return total_chunks
 
 
 if __name__ == "__main__":
-    main()
+    ingest_corpus()

@@ -150,6 +150,22 @@ LEGAL_AID_BODIES = [
 ]
 
 
+def seed_if_empty() -> int:
+    """Seed the legal-aid bodies only if the table is empty. Used on startup so a
+    fresh deployment is functional without wiping any registered lawyers."""
+    init_db()
+    db = SessionLocal()
+    try:
+        if db.query(Lawyer).count() > 0:
+            return 0
+        for data in LEGAL_AID_BODIES:
+            db.add(Lawyer(**data))
+        db.commit()
+        return len(LEGAL_AID_BODIES)
+    finally:
+        db.close()
+
+
 def seed():
     init_db()
     db = SessionLocal()
