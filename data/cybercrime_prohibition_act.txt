@@ -1,0 +1,62 @@
+Cybercrimes (Prohibition, Prevention, Etc.) Act 2015 (as amended)
+Representative Excerpts — Digital Offences and Penalties
+
+NOTE: This is a representative excerpt prepared for demonstration. It is not the
+complete text of the Act.
+
+Section 6 — Unlawful access to a computer.
+(1) Any person who, without authorisation, intentionally accesses in whole or in part a
+computer system or network for fraudulent purposes and obtains data that are vital to
+national security commits an offence and is liable on conviction to imprisonment for a
+term of not more than five years or to a fine of not more than N5,000,000 or to both.
+(2) Where the offence is committed with the intent of obtaining computer data, securing
+access to any program, commercial or industrial secrets or confidential information, the
+punishment shall be imprisonment for a term of not more than seven years or a fine of not
+more than N7,000,000 or both.
+
+Section 8 — System interference.
+Any person who, without lawful authority, intentionally does any act which causes
+directly or indirectly the serious hindering of the functioning of a computer system by
+inputting, transmitting, damaging, deleting, altering or suppressing computer data
+commits an offence and is liable on conviction to imprisonment for a term of not more
+than two years or a fine of not more than N5,000,000 or both.
+
+Section 12 — Unauthorised modification of computer data.
+Any person who, knowingly and without authority, causes any modification of data held in
+any computer system commits an offence and is liable on conviction to imprisonment for a
+term of not more than three years or a fine of not more than N7,000,000 or both.
+
+Section 13 — Computer-related fraud.
+Any person who knowingly and without authority causes loss of property to another by
+altering, deleting, suppressing or inputting data with fraudulent or dishonest intent
+commits an offence and is liable on conviction to imprisonment for a term of not more than
+three years or a fine of not more than N7,000,000 or both.
+
+Section 14 — Computer-related forgery.
+Any person who knowingly accesses any computer or network and inputs, alters, deletes or
+suppresses any data resulting in inauthentic data with the intention that it be
+considered or acted upon as if it were authentic commits an offence.
+
+Section 22 — Identity theft and impersonation.
+(1) Any person who, in the course of using a computer or network, fraudulently or
+dishonestly makes use of the electronic signature, password or any other unique
+identification feature of any other person commits an offence and is liable on conviction
+to imprisonment for a term of not less than three years or a fine of not less than
+N7,000,000 or both.
+
+Section 24 — Cyberstalking.
+Any person who knowingly or intentionally sends a message by means of a computer system
+or network that is grossly offensive, indecent, obscene, menacing or false, for the
+purpose of causing annoyance, danger, criminal intimidation, hatred, ill will or needless
+anxiety to another, commits an offence.
+
+Section 32 — Phishing, spamming and spreading of computer viruses.
+Any person who engages in phishing, the spreading of computer viruses, or the
+distribution of unsolicited bulk messages commits an offence and is liable on conviction
+to imprisonment or a fine, or both, as prescribed.
+
+Reporting cybercrime.
+Victims of online fraud, hacking or impersonation may report to the Nigeria Police Force,
+the Economic and Financial Crimes Commission (EFCC), or the National Cybercrime Advisory
+Council, and should preserve evidence such as messages, transaction records and account
+details.

@@ -1,0 +1,151 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+:root {
+  --navy: #1b3a6b;
+  --gold: #c8960c;
+  --parchment: #f7f5f0;
+}
+
+html,
+body {
+  background-color: var(--parchment);
+  color: #1a1a1a;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3,
+.font-heading {
+  font-family: Georgia, Cambria, "Times New Roman", serif;
+}
+
+/* Markdown rendering inside advisory responses */
+.advisory-prose p {
+  margin-bottom: 0.85rem;
+  line-height: 1.7;
+}
+.advisory-prose strong {
+  color: #1b3a6b;
+}
+.advisory-prose ul,
+.advisory-prose ol {
+  margin: 0.5rem 0 1rem 1.25rem;
+  list-style: disc;
+}
+.advisory-prose ol {
+  list-style: decimal;
+}
+.advisory-prose li {
+  margin-bottom: 0.4rem;
+}
+.advisory-prose h1,
+.advisory-prose h2,
+.advisory-prose h3 {
+  color: #1b3a6b;
+  margin: 1rem 0 0.5rem;
+  font-weight: 600;
+}
+
+@keyframes blink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.2;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+.loading-dot {
+  animation: blink 1.4s infinite both;
+}
+
+/* ── Scroll reveal ── */
+.reveal {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ── Card hover lift ── */
+.card-hover {
+  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.card-hover:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 14px 32px -14px rgba(27, 58, 107, 0.4);
+  border-color: rgba(200, 150, 12, 0.55);
+}
+
+/* ── Hero carousel ── */
+@keyframes kenburns {
+  0% {
+    transform: scale(1) translate(0, 0);
+  }
+  100% {
+    transform: scale(1.14) translate(-1.5%, -1.5%);
+  }
+}
+@keyframes floaty {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-18px) rotate(3deg);
+  }
+}
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hero-fade-up {
+  animation: fadeUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.hero-motif {
+  animation: floaty 9s ease-in-out infinite;
+}
+.carousel-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1s ease-in-out;
+  pointer-events: none;
+}
+.carousel-slide.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+.carousel-slide.active .carousel-bg {
+  animation: kenburns 8s ease-out forwards;
+}
+
+/* Respect users who prefer less motion */
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .hero-motif,
+  .hero-fade-up,
+  .carousel-slide.active .carousel-bg {
+    animation: none;
+  }
+}
