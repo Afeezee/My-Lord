@@ -1,7 +1,12 @@
 import axios from "axios";
 
-const API_URL =
+// Render's Blueprint passes the backend as a bare hostname (no scheme) via
+// `fromService.property: host`, so default to https:// when none is given.
+const RAW_API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_URL = /^https?:\/\//.test(RAW_API_URL)
+  ? RAW_API_URL
+  : `https://${RAW_API_URL}`;
 
 const client = axios.create({ baseURL: API_URL, timeout: 60000 });
 

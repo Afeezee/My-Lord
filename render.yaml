@@ -1,0 +1,66 @@
+# My Lord — Render Blueprint (Infrastructure as Code)
+# ---------------------------------------------------------------------------
+# Deploys both services from this monorepo:
+#   • mylord-backend  — FastAPI (Python)   → serves /api/*  and /healthz
+#   • mylord-frontend — Next.js (Node)     → the web UI
+#
+# How to use:
+#   1. Push this file to GitHub (main branch).
+#   2. Render Dashboard → New → Blueprint → pick this repo → Apply.
+#   3. Set the secret env vars when prompted (GROQ_API_KEY — see below).
+#   4. After the first deploy, set up the cron-job.org keep-alive (see
+#      DEPLOY_RENDER.md) pointing at:  https://<backend-url>/healthz
+#
+# NOTE ON FREE TIER: free web services sleep after ~15 min of inactivity and
+# have 512 MB RAM. The backend loads torch + sentence-transformers, which is
+# close to that ceiling — see DEPLOY_RENDER.md for the RAM warning and options.
+# ---------------------------------------------------------------------------
+
+services:
+  # ── Backend: FastAPI ────────────────────────────────────────────
+  - type: web
+    name: mylord-backend
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      # Set this in the Render dashboard (marked secret — not stored in git).
+      - key: GROQ_API_KEY
+        sync: false
+      # Signs the HMAC bearer tokens for auth. Generated once by Render.
+      - key: SECRET_KEY
+        generateValue: true
+      # Hosted embeddings (no PyTorch in-process → fits the 512 MB free tier).
+      - key: EMBEDDINGS_PROVIDER
+        value: api
+      - key: EMBEDDINGS_BASE_URL
+        value: https://api.jina.ai/v1
+      - key: EMBEDDINGS_MODEL
+        value: jina-embeddings-v3
+      # Secret — set in the dashboard (e.g. a free Jina key from jina.ai).
+      - key: EMBEDDINGS_API_KEY
+        sync: false
+
+  # ── Frontend: Next.js ───────────────────────────────────────────
+  - type: web
+    name: mylord-frontend
+    runtime: node
+    plan: free
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    envVars:
+      # NEXT_PUBLIC_* is inlined at BUILD time, so this must be set before the
+      # build runs. It points the browser at the backend's public URL.
+      # `fromService.property: host` gives the bare hostname; the frontend
+      # (frontend/lib/api.ts) prepends https:// when the scheme is missing.
+      - key: NEXT_PUBLIC_API_URL
+        fromService:
+          type: web
+          name: mylord-backend
+          property: host

@@ -58,7 +58,7 @@ app = FastAPI(title="My Lord — Legal Advisory API", version="1.0.0", lifespan=
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
-    allow_origin_regex=r"https://.*\.(railway\.app|vercel\.app)",
+    allow_origin_regex=r"https://.*\.(railway\.app|vercel\.app|onrender\.com)",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -264,6 +264,15 @@ def get_lawyers(
         "total_found": len(matched),
         "note": note,
     }
+
+
+# ── GET /healthz ─────────────────────────────────────────────────
+# Ultra-light liveness ping. No DB or retriever access, so the keep-alive
+# cron (cron-job.org, every 10 min) can hold the Render free instance awake
+# without waking up ChromaDB / the embedding model on every hit.
+@app.get("/healthz")
+def healthz():
+    return {"status": "ok"}
 
 
 # ── GET /api/health ──────────────────────────────────────────────

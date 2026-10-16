@@ -10,7 +10,8 @@ import os
 import chromadb
 from dotenv import load_dotenv
 from rank_bm25 import BM25Okapi
-from sentence_transformers import SentenceTransformer
+
+from embeddings import EMBED_MODEL_NAME, embed_query
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))  # the backend/ directory
 # Load .env from backend/ or the repo root (whichever exists). On hosted
@@ -25,12 +26,11 @@ CHROMA_PERSIST_DIR = (
     else os.path.join(BASE_DIR, _chroma_raw.lstrip("./").lstrip(".\\"))
 )
 COLLECTION_NAME = "nigerian_legal_corpus"
-EMBED_MODEL_NAME = "all-MiniLM-L6-v2"
+# EMBED_MODEL_NAME is re-exported from embeddings for backwards compatibility.
 
 
 class HybridRetriever:
     def __init__(self):
-        self.embedder = SentenceTransformer(EMBED_MODEL_NAME)
         self.client = chromadb.PersistentClient(path=CHROMA_PERSIST_DIR)
         self.collection = self.client.get_or_create_collection(
             name=COLLECTION_NAME, metadata={"hnsw:space": "cosine"}
@@ -69,7 +69,7 @@ class HybridRetriever:
         candidates: dict[str, dict] = {}
 
         # (a) Vector search — top 10 by cosine similarity
-        q_emb = self.embedder.encode(query).tolist()
+        q_emb = embed_query(query)
         vres = self.collection.query(
             query_embeddings=[q_emb],
             n_results=min(10, len(self.corpus_texts)),
@@ -112,7 +112,7 @@ class HybridRetriever:
         return merged[:top_k]
 
 
-# Lazily instantiated singleton (the embedding model loads on first use).
+# Lazily instantiated singleton (opens the Chroma store on first use).
 _retriever: HybridRetriever | None = None
 
 

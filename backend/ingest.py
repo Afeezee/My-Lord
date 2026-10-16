@@ -7,7 +7,7 @@
 
   1. Load every .txt file from backend/data/
   2. Split each into overlapping, sentence-aware chunks (~500 tokens / 50 overlap)
-  3. Embed with sentence-transformers "all-MiniLM-L6-v2" (384-dim, local, free)
+  3. Embed via the hosted embeddings API (see embeddings.py / EMBEDDINGS_* env)
   4. Store chunks + metadata in the ChromaDB collection "nigerian_legal_corpus"
   5. Record each source document in the legal_documents table
 """
@@ -16,11 +16,11 @@ import re
 from datetime import datetime
 
 import chromadb
-from sentence_transformers import SentenceTransformer
 
 from database import SessionLocal, init_db
+from embeddings import embed_texts
 from models import LegalDocument
-from retriever import CHROMA_PERSIST_DIR, COLLECTION_NAME, EMBED_MODEL_NAME
+from retriever import CHROMA_PERSIST_DIR, COLLECTION_NAME
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
@@ -84,8 +84,7 @@ def ingest_corpus() -> int:
     if not os.path.isdir(DATA_DIR):
         raise SystemExit(f"data/ folder not found at {DATA_DIR}")
 
-    print("Loading embedding model (all-MiniLM-L6-v2)...")
-    embedder = SentenceTransformer(EMBED_MODEL_NAME)
+    print("Using hosted embedding API...")
 
     print(f"Connecting to ChromaDB at {CHROMA_PERSIST_DIR}...")
     client = chromadb.PersistentClient(path=CHROMA_PERSIST_DIR)
@@ -122,12 +121,12 @@ def ingest_corpus() -> int:
                 continue
 
             ids, docs, metas, embeddings = [], [], [], []
-            vecs = embedder.encode(chunks, show_progress_bar=False)
+            vecs = embed_texts(chunks)
             for idx, (chunk, vec) in enumerate(zip(chunks, vecs)):
                 ids.append(f"{fname}::{idx}")
                 docs.append(chunk)
                 metas.append({"source": title, "category": category, "chunk_index": idx})
-                embeddings.append(vec.tolist())
+                embeddings.append(vec)
 
             collection.add(ids=ids, documents=docs, metadatas=metas, embeddings=embeddings)
             total_chunks += len(chunks)
